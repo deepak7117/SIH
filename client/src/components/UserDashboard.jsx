@@ -1092,7 +1092,7 @@ export default function UserDashboard({
                 <div>
                   <h2 className="text-xl font-bold text-white flex items-center gap-2">
                     <PhoneCall className="w-5 h-5 text-amber-400" />
-                    <span>Nashik Tourism Helpline & Contact Us</span>
+                    <span>Tourism Helpline & Contact Us</span>
                   </h2>
                   <p className="text-xs text-slate-400">24x7 Tourist assistance, guide booking & emergency support</p>
                 </div>
@@ -1100,17 +1100,17 @@ export default function UserDashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
                     <p className="text-[11px] text-slate-400 font-semibold">Toll-Free Tourist Helpline</p>
-                    <p className="text-base font-black text-amber-400 font-mono">1800-233-7733</p>
+                    <p className="text-base font-black text-amber-400 font-mono">8999515737</p>
                     <p className="text-[11px] text-slate-500">Available 24x7 in Marathi, Hindi & English</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
                     <p className="text-[11px] text-slate-400 font-semibold">Official Email Desk</p>
-                    <p className="text-sm font-bold text-white">support@nashiktourism.gov.in</p>
+                    <p className="text-sm font-bold text-white">support@digitalmemory.in</p>
                     <p className="text-[11px] text-slate-500">Response within 2 business hours</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
                     <p className="text-[11px] text-slate-400 font-semibold">District Tourist Facilitation Center</p>
-                    <p className="text-xs font-bold text-white">MTDC Tourist Complex, Old Agra Road, Nashik</p>
+                    <p className="text-xs font-bold text-white">Digital Memory Lane,Satpur, Nashik</p>
                     <p className="text-[11px] text-slate-500">Open 09:00 AM – 07:00 PM</p>
                   </div>
                   <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
