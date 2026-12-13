@@ -1,6 +1,40 @@
 @import "tailwindcss";
 
 /* =========================================================
+   MOBILE ERGONOMICS & VIEWPORT SAFEGUARDS
+   ========================================================= */
+html,
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* =========================================================
    PREMIUM LIGHT MODE SYSTEM
    Complete coverage for cards, dashboards, modals, inputs, text & accents
    ========================================================= */

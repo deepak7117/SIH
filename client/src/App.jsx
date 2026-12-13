@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import DestinationsGrid from './components/DestinationsGrid';
@@ -6,12 +6,12 @@ import FeaturesSection from './components/FeaturesSection';
 import DisclaimerSection from './components/DisclaimerSection';
 import PlaceDetailModal from './components/PlaceDetailModal';
 import LoginModal from './components/LoginModal';
-import AdminDashboard from './components/AdminDashboard';
-import UserDashboard from './components/UserDashboard';
 import Footer from './components/Footer';
 
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const UserDashboard = lazy(() => import('./components/UserDashboard'));
+
 import { features, heroSlides, nashikPlaces } from './data/tourismData';
-import { searchTouristDestinations } from './data/indiaWebPlaces';
 import {
   fetchPlacesApi,
   createPlaceApi,
@@ -37,8 +37,24 @@ export default function App() {
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [userRole, setUserRole] = useState('traveler');
-  const [currentAdmin, setCurrentAdmin] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentAdmin, setCurrentAdmin] = useState(() => {
+    try {
+      const storedAdmin = localStorage.getItem('sih_admin_session');
+      return storedAdmin ? JSON.parse(storedAdmin) : null;
+    } catch {
+      localStorage.removeItem('sih_admin_session');
+      return null;
+    }
+  });
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const storedUser = localStorage.getItem('sih_user_session');
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+      localStorage.removeItem('sih_user_session');
+      return null;
+    }
+  });
   const [activeView, setActiveView] = useState('home'); // 'home' | 'admin' | 'user'
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -118,27 +134,6 @@ export default function App() {
       }
     };
     loadPlaces();
-  }, []);
-
-  // Check for stored admin & user session
-  useEffect(() => {
-    const storedAdmin = localStorage.getItem('sih_admin_session');
-    if (storedAdmin) {
-      try {
-        setCurrentAdmin(JSON.parse(storedAdmin));
-      } catch (e) {
-        localStorage.removeItem('sih_admin_session');
-      }
-    }
-
-    const storedUser = localStorage.getItem('sih_user_session');
-    if (storedUser) {
-      try {
-        setCurrentUser(JSON.parse(storedUser));
-      } catch (e) {
-        localStorage.removeItem('sih_user_session');
-      }
-    }
   }, []);
 
   // Auto rotate hero slides every 4.5 seconds
@@ -276,7 +271,7 @@ export default function App() {
     try {
       setIsSavingAiSite(true);
       // Clean temporary AI id if present so MongoDB generates a real _id
-      const { _id, id, _aiModelUsed, ...cleanPlaceData } = placeToSave;
+      const { _id, id: _tempId, _aiModelUsed, ...cleanPlaceData } = placeToSave;
       const saved = await createPlaceApi(cleanPlaceData, currentAdmin.token);
       setPlacesList((prev) => [saved, ...prev]);
       setSavedAiSiteIds((prev) => new Set(prev).add(placeToSave.name));
@@ -296,7 +291,7 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen font-sans selection:bg-amber-500 selection:text-slate-950 transition-colors duration-300 ${theme} ${
+    <div className={`min-h-screen overflow-x-clip font-sans selection:bg-amber-500 selection:text-slate-950 transition-colors duration-300 ${theme} ${
       theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-slate-950 text-slate-100'
     }`}>
       {/* AI Generation Floating Status Modal / Toast */}
@@ -344,32 +339,48 @@ export default function App() {
 
       {/* View Switch: Admin Dashboard vs User Dashboard vs Main Website */}
       {activeView === 'admin' ? (
-        <AdminDashboard
-          places={placesList}
-          onAddPlace={handleAddPlace}
-          onUpdatePlace={handleUpdatePlace}
-          onDeletePlace={handleDeletePlace}
-          onLogout={() => {
-            if (currentAdmin) handleAdminLogout();
-            else setActiveView('home');
-          }}
-          adminUser={currentAdmin || { name: 'Super Admin', email: 'admin1@tourism.in', department: 'Nashik Municipal Tourism Board' }}
-        />
+        <Suspense
+          fallback={
+            <div className="min-h-screen flex items-center justify-center pt-20 text-sm text-slate-400">
+              Loading Admin Dashboard...
+            </div>
+          }
+        >
+          <AdminDashboard
+            places={placesList}
+            onAddPlace={handleAddPlace}
+            onUpdatePlace={handleUpdatePlace}
+            onDeletePlace={handleDeletePlace}
+            onLogout={() => {
+              if (currentAdmin) handleAdminLogout();
+              else setActiveView('home');
+            }}
+            adminUser={currentAdmin || { name: 'Super Admin', email: 'admin1@tourism.in', department: 'Nashik Municipal Tourism Board' }}
+          />
+        </Suspense>
       ) : activeView === 'user' ? (
-        <UserDashboard
-          currentUser={currentUser || { name: 'Bhavin Shinde', email: 'traveler@tourism.in', phone: '9579039845' }}
-          places={placesList}
-          onLogout={() => {
-            if (currentUser) handleUserLogout();
-            else setActiveView('home');
-          }}
-          onExploreDestinations={() => setActiveView('home')}
-          onSelectPlace={(place) => {
-            recordPlaceSearchHistory(place);
-            openPlace(place);
-          }}
-          onRecordSearch={recordPlaceSearchHistory}
-        />
+        <Suspense
+          fallback={
+            <div className="min-h-screen flex items-center justify-center pt-20 text-sm text-slate-400">
+              Loading Traveler Dashboard...
+            </div>
+          }
+        >
+          <UserDashboard
+            currentUser={currentUser || { name: 'Bhavin Shinde', email: 'traveler@tourism.in', phone: '9579039845' }}
+            places={placesList}
+            onLogout={() => {
+              if (currentUser) handleUserLogout();
+              else setActiveView('home');
+            }}
+            onExploreDestinations={() => setActiveView('home')}
+            onSelectPlace={(place) => {
+              recordPlaceSearchHistory(place);
+              openPlace(place);
+            }}
+            onRecordSearch={recordPlaceSearchHistory}
+          />
+        </Suspense>
       ) : (
         <>
           <main>

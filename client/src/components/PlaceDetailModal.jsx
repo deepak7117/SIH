@@ -6,7 +6,6 @@ import {
   Globe,
   Star,
   ShieldCheck,
-  Clock,
   Sparkles,
   Compass,
   Link as LinkIcon,
@@ -20,7 +19,6 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Image as ImageIcon,
   Navigation,
   ImageOff,
   PlusCircle,
@@ -39,8 +37,6 @@ export default function PlaceDetailModal({
   isSavingSite = false,
   isSavedToSite = false
 }) {
-  if (!place) return null;
-
   // Detailed Description accordion/dropdown toggle state
   const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
 
@@ -52,6 +48,12 @@ export default function PlaceDetailModal({
   const [isPausedAudio, setIsPausedAudio] = useState(false);
   const audioPlayerRef = React.useRef(null);
 
+  // 3D Map / Satellite / Street View toggle ('none' | 'satellite' | 'map' | 'streetview')
+  const [activeMapView, setActiveMapView] = useState(null);
+
+  // Timeline slider index
+  const [timelineIndex, setTimelineIndex] = useState(0);
+
   // Cleanup audio on modal close or unmount
   useEffect(() => {
     return () => {
@@ -61,6 +63,8 @@ export default function PlaceDetailModal({
       }
     };
   }, []);
+
+  if (!place) return null;
 
   const getActiveLanguage = () => {
     try {
@@ -196,14 +200,8 @@ export default function PlaceDetailModal({
     setIsPausedAudio(false);
   };
 
-  // 3D Map / Satellite / Street View toggle ('none' | 'satellite' | 'map' | 'streetview')
-  const [activeMapView, setActiveMapView] = useState(null);
-
-  // Timeline slider index
+  // Timeline, nearby & co-related places
   const timelineItems = Array.isArray(place.visualTimeline) ? place.visualTimeline : [];
-  const [timelineIndex, setTimelineIndex] = useState(0);
-
-  // Nearby & Co-related places
   const nearbyPlaces = Array.isArray(place.nearbyPlaces) ? place.nearbyPlaces : [];
   const coRelatedPlaces = Array.isArray(place.coRelatedPlaces) ? place.coRelatedPlaces : [];
 
@@ -219,11 +217,11 @@ export default function PlaceDetailModal({
   const currentTimelineEra = timelineItems[timelineIndex] || null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-700/80 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[94dvh] sm:max-h-[92vh]">
         
         {/* Header Image */}
-        <div className="place-modal-header relative h-64 sm:h-72 w-full bg-slate-800 shrink-0">
+        <div className="place-modal-header relative h-52 sm:h-72 w-full bg-slate-800 shrink-0">
           <img
             src={place.image}
             alt={place.name}
@@ -232,26 +230,28 @@ export default function PlaceDetailModal({
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-slate-950/20" />
           
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-4 right-4 p-2.5 rounded-full bg-slate-950/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-900 transition shadow-lg"
+            aria-label="Close destination details"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-950/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-900 transition shadow-lg"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="absolute top-4 left-4 flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-amber-500/90 backdrop-blur-md text-slate-950 font-black text-[11px] tracking-wider uppercase shadow-md flex items-center gap-1">
-              <Star className="w-3 h-3 fill-slate-950" /> {place.rating || '4.9'} ({place.reviews || '1.2k'}+ Reviews)
+          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 flex items-center gap-2 max-w-[calc(100%-4.5rem)]">
+            <span className="px-2.5 sm:px-3 py-1 rounded-full bg-amber-500/90 backdrop-blur-md text-slate-950 font-black text-[10px] sm:text-[11px] tracking-wider uppercase shadow-md flex items-center gap-1 truncate">
+              <Star className="w-3 h-3 fill-slate-950 shrink-0" /> {place.rating || '4.9'} ({place.reviews || '1.2k'}+ Reviews)
             </span>
           </div>
 
-          <div className="absolute bottom-4 left-6 right-6">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+          <div className="absolute bottom-3 left-4 right-4 sm:bottom-4 sm:left-6 sm:right-6">
+            <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-amber-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] block truncate">
               {place.tag || 'Heritage & Cultural Tourism'}
             </span>
-            <h2 id="place-modal-title-text" className="text-2xl sm:text-3xl font-extrabold text-white mt-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+            <h2 id="place-modal-title-text" className="text-xl sm:text-3xl font-extrabold text-white mt-0.5 sm:mt-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] line-clamp-2">
               {place.name}
             </h2>
-            <div className="flex items-center gap-2 text-xs text-white/90 mt-1.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] font-medium">
+            <div className="flex items-center gap-2 text-xs text-white/90 mt-1 sm:mt-1.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] font-medium">
               <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span className="truncate">{place.location}</span>
             </div>
@@ -259,7 +259,7 @@ export default function PlaceDetailModal({
         </div>
 
         {/* Body Details */}
-        <div className="p-6 space-y-6 overflow-y-auto custom-scrollbar">
+        <div className="p-4 sm:p-6 space-y-5 sm:space-y-6 overflow-y-auto custom-scrollbar">
           
           {/* About Destination */}
           <div className="space-y-2">
@@ -353,7 +353,7 @@ export default function PlaceDetailModal({
 
             {/* Embedded Live Map View Container */}
             {activeMapView && (
-              <div className="relative w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-800 bg-slate-900 animate-in fade-in zoom-in-95 duration-200">
+              <div className="relative w-full h-60 sm:h-80 rounded-xl overflow-hidden border border-slate-800 bg-slate-900 animate-in fade-in zoom-in-95 duration-200">
                 <iframe
                   title={`${place.name} 3D Map Explorer`}
                   width="100%"
@@ -676,10 +676,11 @@ export default function PlaceDetailModal({
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
                         title={`Navigate to ${np.name}`}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-slate-950 border border-amber-500/30 hover:border-amber-500 text-[11px] font-semibold flex items-center gap-1 shrink-0 transition-all shadow-sm"
+                        className="px-2.5 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-slate-950 border border-amber-500/30 hover:border-amber-500 text-[11px] font-semibold flex items-center gap-1 shrink-0 transition-all shadow-sm"
                       >
-                        <Navigation className="w-3.5 h-3.5" />
-                        <span className="hidden xs:inline">Directions</span>
+                        <Navigation className="w-3.5 h-3.5 shrink-0" />
+                        <span className="sm:hidden">Go</span>
+                        <span className="hidden sm:inline">Directions</span>
                       </a>
                     </div>
                   );
@@ -690,17 +691,17 @@ export default function PlaceDetailModal({
 
           {/* 4. Co-Related Places */}
           {coRelatedPlaces.length > 0 && (
-            <div className="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
               <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                <LinkIcon className="w-4 h-4 text-amber-400" />
+                <LinkIcon className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>Co-Related Historical Circuits & Heritage Links</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {coRelatedPlaces.map((cr, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <h5 className="text-xs font-bold text-white truncate">{cr.name}</h5>
-                      <span className="text-[10px] px-2 py-0.2 rounded-full bg-amber-500/10 text-amber-400 font-bold">
+                  <div key={idx} className="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <h5 className="text-xs font-bold text-white">{cr.name}</h5>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 font-bold shrink-0">
                         {cr.circuit}
                       </span>
                     </div>
@@ -795,10 +796,11 @@ export default function PlaceDetailModal({
               </div>
             ) : <div />}
 
-            <div className="flex items-center gap-3 self-end sm:self-auto">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
               <button
+                type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition"
+                className="w-full sm:w-auto px-6 py-3 sm:py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition"
               >
                 Close
               </button>

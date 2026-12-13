@@ -5,20 +5,20 @@ import { slugifyPlaceName } from '../utils/seo';
 export default function DestinationsGrid({
   places,
   onSelectPlace,
-  onResetFilters
+  onResetFilters: _onResetFilters
 }) {
   return (
-    <section id="destinations" className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+    <section id="destinations" className="py-10 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-7 sm:mb-10 gap-3 sm:gap-4">
         <div>
           <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-widest mb-1">
             <Sparkles className="w-4 h-4" /> Curated By Host Community
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
             Top Trending Destinations
           </h2>
         </div>
-        <p className="text-sm text-slate-400 max-w-md">
+        <p className="text-xs sm:text-sm text-slate-400 max-w-md">
           Discover sacred temples, Buddhist caves, and cliff-side Sahyadri treks with detailed host-managed guides.
         </p>
       </div>
@@ -31,7 +31,7 @@ export default function DestinationsGrid({
           <p className="text-xs text-slate-500 mt-1">Destinations can be marked as Top Trending from the Admin Dashboard.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-8">
           {places.map((place) => {
             const placeId = place._id || place.id;
             const placeSlug = slugifyPlaceName(place.name);

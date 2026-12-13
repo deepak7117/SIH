@@ -7,7 +7,6 @@ import {
   Star,
   LogOut,
   CheckCircle,
-  Building,
   ShieldCheck,
   X,
   Loader2,
@@ -16,14 +15,11 @@ import {
   Image as ImageIcon,
   MessageSquare,
   Users,
-  Eye,
   ChevronRight,
   Menu,
   Sparkles,
   TrendingUp,
   FileCheck,
-  Clock,
-  ExternalLink,
   RefreshCw,
   Save,
   Check,
@@ -62,14 +58,8 @@ export default function AdminDashboard({
 
   useEffect(() => {
     const placeId = editingPlace?._id || editingPlace?.id;
-    if (!placeId) {
-      setQrDataUrl(null);
-      setQrError('');
-      return;
-    }
+    if (!placeId) return;
     let cancelled = false;
-    setQrLoading(true);
-    setQrError('');
     getPlaceQrPreviewApi(placeId)
       .then((data) => {
         if (!cancelled) setQrDataUrl(data.qrDataUrl);
@@ -104,11 +94,7 @@ export default function AdminDashboard({
   }
   const [saveAllSuccess, setSaveAllSuccess] = useState(false);
 
-  // Selected Site & Custom Config Data
-  const [selectedSite, setSelectedSite] = useState(null);
-  const [siteCustomData, setSiteCustomData] = useState({});
-
-  // Load Real Registered Users directly from MongoDB on mount
+  // Load Real Registered Users directly from MongoDB on refresh click
   const loadLiveUsers = async () => {
     if (!adminUser?.token) return;
     try {
@@ -123,7 +109,21 @@ export default function AdminDashboard({
   };
 
   useEffect(() => {
-    loadLiveUsers();
+    if (!adminUser?.token) return;
+    let cancelled = false;
+    fetchAdminUsersApi(adminUser.token)
+      .then((data) => {
+        if (!cancelled) setLiveUsers(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.warn('Could not load live registered users:', err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingUsers(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [adminUser?.token]);
 
   // Form State
@@ -152,20 +152,12 @@ export default function AdminDashboard({
   const [editingNearbyIndex, setEditingNearbyIndex] = useState(null);
   const [editingCoRelatedIndex, setEditingCoRelatedIndex] = useState(null);
 
-  const [historyForm, setHistoryForm] = useState({ language: 'English', mediaType: 'audio', title: '', mediaUrl: '', narrator: '', duration: '' });
   const [timelineForm, setTimelineForm] = useState({ year: '', title: '', imageUrl: '', description: '' });
   const [nearbyForm, setNearbyForm] = useState({ name: '', distance: '2.5 km', imageUrl: '', category: 'Heritage' });
   const [coRelatedForm, setCoRelatedForm] = useState({ name: '', circuit: 'Ramayana Circuit', imageUrl: '', connection: 'Shared pilgrimage & heritage route' });
 
   // Safe Places array fallback
   const safePlaces = Array.isArray(places) ? places : [];
-
-  // Auto-select first site by default so the bottom panel is always visible immediately
-  useEffect(() => {
-    if (!selectedSite && safePlaces.length > 0) {
-      setSelectedSite(safePlaces[0]);
-    }
-  }, [safePlaces, selectedSite]);
 
   // Calculate real metrics directly from MongoDB data
   let totalReviewsCount = 0;
@@ -182,6 +174,9 @@ export default function AdminDashboard({
 
   const handleOpenAdd = () => {
     setEditingPlace(null);
+    setQrDataUrl(null);
+    setQrError('');
+    setQrLoading(false);
     setOpenSubSection(null);
     setEditingTimelineIndex(null);
     setEditingNearbyIndex(null);
@@ -211,6 +206,9 @@ export default function AdminDashboard({
 
   const handleOpenEdit = (place) => {
     setEditingPlace(place);
+    setQrDataUrl(null);
+    setQrError('');
+    setQrLoading(Boolean(place?._id || place?.id));
     setOpenSubSection(null);
     setEditingTimelineIndex(null);
     setEditingNearbyIndex(null);
@@ -268,28 +266,6 @@ export default function AdminDashboard({
     } catch (error) {
       alert(`Failed to update Top Trending status: ${error.message}`);
     }
-  };
-
-  // Add Item to History Content
-  const handleAddHistoryContent = () => {
-    if (!historyForm.title.trim()) {
-      alert('Please enter a title for history commentary');
-      return;
-    }
-    setFormData((prev) => ({
-      ...prev,
-      historyContent: [...(prev.historyContent || []), { ...historyForm }]
-    }));
-    setHistoryForm({ language: 'English', mediaType: 'audio', title: '', mediaUrl: '', narrator: '', duration: '' });
-    setOpenSubSection(null);
-  };
-
-  // Remove History Content Item
-  const handleRemoveHistoryContent = (index) => {
-    setFormData((prev) => ({
-      ...prev,
-      historyContent: prev.historyContent.filter((_, i) => i !== index)
-    }));
   };
 
   // Start Editing Timeline Item
@@ -484,15 +460,15 @@ export default function AdminDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 pt-20 sm:pt-24 pb-16 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
         
         {/* Top Header Card (Matches App Name: BhavinShinde & Admin Dashboard Header) */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800/80 rounded-3xl p-5 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
           <div className="space-y-1.5 z-10">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" /> Incredible India • Admin Suite
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" /> Incredible India • Admin Suite
               </span>
               <span className="text-xs text-slate-400">({adminUser?.department || 'Nashik Municipal Tourism'})</span>
             </div>
@@ -504,7 +480,7 @@ export default function AdminDashboard({
             </p>
           </div>
 
-          <div className="flex items-center gap-3 z-10">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 z-10">
             <button
               onClick={handleOpenAdd}
               className="flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs uppercase tracking-wide shadow-lg shadow-amber-500/25 transition-all duration-200 hover:scale-105 active:scale-95"
@@ -1179,11 +1155,13 @@ export default function AdminDashboard({
 
       {/* Add / Edit Destination Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto space-y-6">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl max-h-[94dvh] sm:max-h-[90vh] overflow-y-auto space-y-5 sm:space-y-6">
             <button
+              type="button"
+              aria-label="Close destination modal"
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-full hover:bg-slate-800 transition"
+              className="absolute top-4 right-4 sm:top-5 sm:right-5 text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition"
             >
               <X className="w-5 h-5" />
             </button>

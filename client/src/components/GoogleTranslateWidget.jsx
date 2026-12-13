@@ -18,10 +18,40 @@ const languageList = [
   { code: 'ja', label: 'Japanese', native: '日本語' },
 ];
 
+function getInitialLanguage() {
+  if (typeof window === 'undefined') return 'en';
+  const savedLang = localStorage.getItem('sih_selected_lang');
+  if (savedLang) return savedLang;
+  const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]*)/);
+  if (match && match[1]) {
+    const parts = match[1].split('/');
+    const code = parts[parts.length - 1];
+    if (code) {
+      localStorage.setItem('sih_selected_lang', code);
+      return code;
+    }
+  }
+  return 'en';
+}
+
+function applyGoogleTranslateSelection(langCode) {
+  window.__sih_current_lang = langCode;
+  localStorage.setItem('sih_selected_lang', langCode);
+  window.dispatchEvent(new CustomEvent('sih-language-changed', { detail: { lang: langCode } }));
+
+  const domain = window.location.hostname;
+  document.cookie = `googtrans=/en/${langCode}; path=/;`;
+  document.cookie = `googtrans=/en/${langCode}; path=/; domain=.${domain};`;
+}
+
 export default function GoogleTranslateWidget({ theme = 'dark' }) {
-  const [selectedLang, setSelectedLang] = useState('en');
+  const [selectedLang, setSelectedLang] = useState(getInitialLanguage);
   const [isOpen, setIsOpen] = useState(false);
   const isLight = theme === 'light';
+
+  useEffect(() => {
+    window.__sih_current_lang = selectedLang;
+  }, [selectedLang]);
 
   useEffect(() => {
     // 1. Initialize hidden Google Translate Element if not loaded
@@ -51,37 +81,12 @@ export default function GoogleTranslateWidget({ theme = 'dark' }) {
         document.body.appendChild(script);
       }
     }
-
-    // Check existing language cookie or localStorage
-    const savedLang = localStorage.getItem('sih_selected_lang');
-    if (savedLang) {
-      setSelectedLang(savedLang);
-      window.__sih_current_lang = savedLang;
-    } else {
-      const match = document.cookie.match(/(?:^|;\s*)googtrans=([^;]*)/);
-      if (match && match[1]) {
-        const parts = match[1].split('/');
-        const code = parts[parts.length - 1];
-        if (code) {
-          setSelectedLang(code);
-          window.__sih_current_lang = code;
-          localStorage.setItem('sih_selected_lang', code);
-        }
-      }
-    }
   }, []);
 
   const changeLanguage = (langCode) => {
     setSelectedLang(langCode);
-    window.__sih_current_lang = langCode;
-    localStorage.setItem('sih_selected_lang', langCode);
-    window.dispatchEvent(new CustomEvent('sih-language-changed', { detail: { lang: langCode } }));
     setIsOpen(false);
-
-    // Set Google Translate cookie directly
-    const domain = window.location.hostname;
-    document.cookie = `googtrans=/en/${langCode}; path=/;`;
-    document.cookie = `googtrans=/en/${langCode}; path=/; domain=.${domain};`;
+    applyGoogleTranslateSelection(langCode);
 
     // Trigger select element inside hidden google translate box if available
     const selectElem = document.querySelector(
@@ -108,7 +113,8 @@ export default function GoogleTranslateWidget({ theme = 'dark' }) {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`px-3 py-2 rounded-xl border flex items-center gap-2 transition-all duration-300 shadow-sm active:scale-95 text-xs font-bold ${
+        aria-label={`Change language (current: ${currentLangObj.label})`}
+        className={`px-2.5 sm:px-3 py-2 rounded-xl border flex items-center gap-1.5 sm:gap-2 transition-all duration-300 shadow-sm active:scale-95 text-xs font-bold min-h-[38px] ${
           isLight
             ? 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50 hover:border-amber-500'
             : 'bg-slate-900/90 border-slate-800 text-slate-200 hover:bg-slate-800 hover:border-amber-500/50'
@@ -116,11 +122,12 @@ export default function GoogleTranslateWidget({ theme = 'dark' }) {
         title="Change Language (Google Translate)"
       >
         <Languages className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-        <span className="truncate max-w-[80px] sm:max-w-none">
+        <span className="uppercase sm:hidden">{currentLangObj.code}</span>
+        <span className="hidden sm:inline truncate max-w-none">
           {currentLangObj.native}
         </span>
         <ChevronDown
-          className={`w-3 h-3 text-slate-400 transition-transform duration-200 ${
+          className={`w-3 h-3 text-slate-400 transition-transform duration-200 shrink-0 ${
             isOpen ? 'rotate-180 text-amber-500' : ''
           }`}
         />
@@ -134,7 +141,7 @@ export default function GoogleTranslateWidget({ theme = 'dark' }) {
             onClick={() => setIsOpen(false)}
           />
           <div
-            className={`absolute right-0 mt-2 w-48 rounded-2xl border shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 max-h-72 overflow-y-auto custom-scrollbar ${
+            className={`absolute right-0 mt-2 w-48 max-w-[calc(100vw-1.5rem)] rounded-2xl border shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150 max-h-72 overflow-y-auto custom-scrollbar ${
               isLight
                 ? 'bg-white border-slate-200 shadow-slate-300/50'
                 : 'bg-slate-900 border-slate-800 shadow-black/80'

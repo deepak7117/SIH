@@ -11,7 +11,6 @@ import {
   User,
   MessageSquare,
   ArrowRight,
-  RefreshCw,
   Sparkles
 } from 'lucide-react';
 import {
@@ -83,7 +82,7 @@ export default function LoginModal({
 
     try {
       setIsOtpSending(true);
-      const res = await sendUserOtpApi(phone.trim());
+      await sendUserOtpApi(phone.trim());
       setOtpSent(true);
       setTimer(60); // 60 seconds cooldown
       setSuccessMsg(`🚀 OTP generated and sent to Server terminal for +91 ${phone.trim()}!`);
@@ -199,12 +198,14 @@ export default function LoginModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl space-y-5 max-h-[94dvh] sm:max-h-[90vh] overflow-y-auto custom-scrollbar">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full hover:bg-slate-800 transition"
+          aria-label="Close login modal"
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-full hover:bg-slate-800 transition"
         >
           <X className="w-5 h-5" />
         </button>

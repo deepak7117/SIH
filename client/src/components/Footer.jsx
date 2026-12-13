@@ -23,10 +23,18 @@ export default function Footer({ onHostDashboardClick }) {
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">Host Community</h4>
             <ul className="space-y-2 text-xs text-slate-400">
-              <li className="hover:text-amber-400 cursor-pointer" onClick={onHostDashboardClick}>Host Dashboard</li>
-              <li className="hover:text-amber-400 cursor-pointer">List a New Historical Site</li>
-              <li className="hover:text-amber-400 cursor-pointer">Host Guidelines</li>
-              <li className="hover:text-amber-400 cursor-pointer">Verification Process</li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onHostDashboardClick}
+                  className="hover:text-amber-400 cursor-pointer py-0.5 text-left"
+                >
+                  Host Dashboard
+                </button>
+              </li>
+              <li className="hover:text-amber-400 cursor-pointer py-0.5">List a New Historical Site</li>
+              <li className="hover:text-amber-400 cursor-pointer py-0.5">Host Guidelines</li>
+              <li className="hover:text-amber-400 cursor-pointer py-0.5">Verification Process</li>
             </ul>
           </div>
 
@@ -35,23 +43,25 @@ export default function Footer({ onHostDashboardClick }) {
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">Contact Us</h4>
             <div className="space-y-2 text-xs text-slate-400">
               <div className="flex items-center gap-2">
-                <Phone className="w-3.5 h-3.5 text-amber-400" />
+                <Phone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>+91 8999515737 / Phoenix Helpdesk</span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-amber-400" />
-                <span>support@digitalmemory.in</span>
+                <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <a href="mailto:support@digitalmemory.in" className="hover:text-amber-400 transition">
+                  support@digitalmemory.in
+                </a>
               </div>
               <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                <span> Tourism Hub India</span>
+                <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Tourism Hub India</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
-          <p>© {new Date().getFullYear()}Phoenix Tourism Portal. All rights reserved.</p>
+        <div className="pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between text-center sm:text-left text-[11px] text-slate-500 gap-2">
+          <p>© {new Date().getFullYear()} Phoenix Tourism Portal. All rights reserved.</p>
           <p>Designed with React & Tailwind CSS for SIH Tourism Innovation</p>
         </div>
       </div>

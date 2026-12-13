@@ -7,29 +7,22 @@ import {
   BookOpen,
   Award,
   PhoneCall,
-  User,
   Compass,
   ArrowRight,
   Sparkles,
   Camera,
   CheckCircle2,
-  ExternalLink,
   MapPin,
   Clock,
-  Gift,
-  HelpCircle,
   ChevronRight,
   ShieldCheck,
   LogOut,
-  Mail,
   Smartphone,
   Headphones,
-  BellRing,
   Menu,
   Trash2
 } from 'lucide-react';
 
-import { nashikPlaces } from '../data/tourismData';
 import {
   fetchUserHistoryApi,
   deleteUserHistoryApi,
@@ -123,20 +116,17 @@ export default function UserDashboard({
     loadDbHistory();
   }, [userIdentifier, userStorageKey, pointsStorageKey]);
 
-  // Sync points when new items added to history
-  useEffect(() => {
-    const historyPts = travelHistory.reduce((acc, item) => {
-      const pts = parseInt((item.points || '').replace(/[^\d]/g, ''), 10) || 0;
-      return acc + pts;
-    }, 0);
+  const historyPts = travelHistory.reduce((acc, item) => {
+    const pts = parseInt((item.points || '').replace(/[^\d]/g, ''), 10) || 0;
+    return acc + pts;
+  }, 0);
+  const totalPoints = Math.max(rewardPoints, historyPts);
 
-    setRewardPoints((prev) => {
-      const updated = Math.max(prev, historyPts);
-      localStorage.setItem(pointsStorageKey, updated.toString());
-      updateUserRewardPointsApi(userIdentifier, updated).catch(() => {});
-      return updated;
-    });
-  }, [travelHistory, userIdentifier, pointsStorageKey]);
+  // Sync total points to storage & MongoDB when history changes
+  useEffect(() => {
+    localStorage.setItem(pointsStorageKey, totalPoints.toString());
+    updateUserRewardPointsApi(userIdentifier, totalPoints).catch(() => {});
+  }, [totalPoints, userIdentifier, pointsStorageKey]);
 
   // Delete individual history item (from MongoDB & local state, keeps earned points)
   const handleDeleteHistoryItem = async (historyId, e) => {
@@ -175,8 +165,7 @@ export default function UserDashboard({
     }
   };
 
-  // Total points balance is rewardPoints
-  const totalPoints = rewardPoints;
+  // Total points balance is derived from rewardPoints and travelHistory above
 
   // Dynamic rewards based on real points balance
   const rewardsList = [
@@ -241,8 +230,8 @@ export default function UserDashboard({
     p.tag.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Stops the live camera feed & the scanning loop
-  const stopCameraScan = () => {
+  // Stops the live camera stream & scanning loop (without mutating React state)
+  const cleanupCameraTracks = () => {
     if (scanFrameRef.current) {
       cancelAnimationFrame(scanFrameRef.current);
       scanFrameRef.current = null;
@@ -254,18 +243,30 @@ export default function UserDashboard({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+  };
+
+  // Stops the live camera feed & updates UI state
+  const stopCameraScan = () => {
+    cleanupCameraTracks();
     setCameraActive(false);
+  };
+
+  const selectTab = (tab) => {
+    if (tab !== 'scan') {
+      stopCameraScan();
+    }
+    setActiveTab(tab);
   };
 
   // Make sure the camera is always released when leaving the scan tab / unmounting
   useEffect(() => {
     if (activeTab !== 'scan') {
-      stopCameraScan();
+      cleanupCameraTracks();
     }
   }, [activeTab]);
 
   useEffect(() => {
-    return () => stopCameraScan();
+    return () => cleanupCameraTracks();
   }, []);
 
   // Called once a QR code has been decoded from the live camera feed —
@@ -361,7 +362,7 @@ export default function UserDashboard({
       // setTimeout, so it fires exactly when the node is actually in the DOM
       // instead of racing React's render.
       setCameraActive(true);
-    } catch (err) {
+    } catch {
       setCameraError('Camera access denied. Please allow camera permission to scan the QR code.');
     }
   };
@@ -381,11 +382,11 @@ export default function UserDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 pt-20 sm:pt-24 pb-16 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
         
         {/* Top Header Card with Greeting & Live Search Bar */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-950 border border-slate-800/80 rounded-3xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
           {/* Subtle Background Glow */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
 
@@ -500,7 +501,7 @@ export default function UserDashboard({
                 <div className="space-y-1.5 pt-1 animate-in fade-in slide-in-from-top-2 duration-200">
                   {/* 1. Tap to Scan / QR Scanner Tab */}
                   <button
-                    onClick={() => setActiveTab('scan')}
+                    onClick={() => selectTab('scan')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition duration-200 ${
                       activeTab === 'scan'
                         ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20'
@@ -516,7 +517,7 @@ export default function UserDashboard({
 
                   {/* 2. History */}
                   <button
-                    onClick={() => setActiveTab('history')}
+                    onClick={() => selectTab('history')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition duration-200 ${
                       activeTab === 'history'
                         ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20'
@@ -534,7 +535,7 @@ export default function UserDashboard({
 
                   {/* 3. User Guide */}
                   <button
-                    onClick={() => setActiveTab('guide')}
+                    onClick={() => selectTab('guide')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition duration-200 ${
                       activeTab === 'guide'
                         ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20'
@@ -550,7 +551,7 @@ export default function UserDashboard({
 
                   {/* 4. Rewards */}
                   <button
-                    onClick={() => setActiveTab('rewards')}
+                    onClick={() => selectTab('rewards')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition duration-200 ${
                       activeTab === 'rewards'
                         ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20'
@@ -568,7 +569,7 @@ export default function UserDashboard({
 
                   {/* 5. Contact Us */}
                   <button
-                    onClick={() => setActiveTab('contact')}
+                    onClick={() => selectTab('contact')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition duration-200 ${
                       activeTab === 'contact'
                         ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/20'
