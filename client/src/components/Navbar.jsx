@@ -88,7 +88,7 @@ export default function Navbar({
 
 
   return (
-    <nav className={`fixed top-0 left-0 w-full z-50 backdrop-blur-lg border-b transition-colors duration-300 ${
+    <nav aria-label="Main navigation" className={`fixed top-0 left-0 w-full z-50 backdrop-blur-lg border-b transition-colors duration-300 ${
       theme === 'light'
         ? 'bg-white/90 border-slate-200 shadow-sm'
         : 'bg-slate-950/85 border-slate-800'
@@ -280,6 +280,7 @@ export default function Navbar({
                   : 'bg-slate-900/90 border-slate-800 text-amber-400 hover:bg-slate-800 hover:border-amber-400/50'
               }`}
               title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+              aria-label={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
             >
               {theme === 'light' ? (
                 <Moon className="w-4 h-4 transition-transform group-hover:-rotate-12 fill-amber-500/20" />

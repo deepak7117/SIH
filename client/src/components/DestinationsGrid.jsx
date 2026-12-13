@@ -1,5 +1,6 @@
 import React from 'react';
 import { Star, MapPin, ArrowRight, Compass, Sparkles } from 'lucide-react';
+import { slugifyPlaceName } from '../utils/seo';
 
 export default function DestinationsGrid({
   places,
@@ -33,9 +34,10 @@ export default function DestinationsGrid({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
           {places.map((place) => {
             const placeId = place._id || place.id;
+            const placeSlug = slugifyPlaceName(place.name);
 
             return (
-              <div
+              <article
                 key={placeId}
                 onClick={() => onSelectPlace(place)}
                 className="group cursor-pointer rounded-2xl bg-slate-900 border border-slate-800/80 hover:border-amber-500/50 overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-amber-500/10 transition-all duration-300 flex flex-col justify-between"
@@ -45,7 +47,8 @@ export default function DestinationsGrid({
                   <div className="relative h-56 sm:h-60 w-full overflow-hidden bg-slate-800">
                     <img
                       src={place.image}
-                      alt={place.name}
+                      alt={`${place.name}${place.location ? ` in ${place.location}` : ''}`}
+                      loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
@@ -128,6 +131,7 @@ export default function DestinationsGrid({
                                     <img
                                       src={near.imageUrl}
                                       alt={near.name}
+                                      loading="lazy"
                                       className="w-8 h-8 rounded-lg object-cover bg-slate-800 shrink-0"
                                     />
                                   ) : (
@@ -136,9 +140,9 @@ export default function DestinationsGrid({
                                     </div>
                                   )}
                                   <div className="overflow-hidden">
-                                    <h6 className="text-[11px] font-bold text-slate-200 group-hover/np:text-amber-400 truncate">
+                                    <p className="text-[11px] font-bold text-slate-200 group-hover/np:text-amber-400 truncate">
                                       {near.name}
-                                    </h6>
+                                    </p>
                                     <p className="text-[10px] text-amber-400/90 font-mono truncate">
                                       {near.distance || 'Nearby'}
                                     </p>
@@ -193,12 +197,21 @@ export default function DestinationsGrid({
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span>Host: <strong className="text-slate-200">{place.host}</strong></span>
                   </div>
-                  <button className="text-xs font-semibold text-amber-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  <a
+                    href={placeSlug ? `/places/${placeSlug}` : '#destinations'}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onSelectPlace(place);
+                    }}
+                    aria-label={`View heritage guide for ${place.name}`}
+                    className="text-xs font-semibold text-amber-400 flex items-center gap-1 group-hover:translate-x-1 transition-transform"
+                  >
                     <span>View Info</span>
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                  </a>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

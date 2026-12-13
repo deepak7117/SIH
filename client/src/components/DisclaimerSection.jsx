@@ -58,12 +58,12 @@ export default function DisclaimerSection({ theme = 'dark' }) {
               >
                 Important Notice
               </span>
-              <h3
+              <h2
                 className={`text-lg sm:text-xl font-bold ${isLight ? 'text-slate-900' : 'text-white'
                   }`}
               >
                 Platform & Travel Disclaimers
-              </h3>
+              </h2>
             </div>
           </div>
 
@@ -84,12 +84,12 @@ export default function DisclaimerSection({ theme = 'dark' }) {
                       }`}
                   >
                     <IconComp className="w-4 h-4 shrink-0" />
-                    <h4
+                    <h3
                       className={`text-sm font-semibold ${isLight ? 'text-slate-800' : 'text-slate-200'
                         }`}
                     >
                       {item.title}
-                    </h4>
+                    </h3>
                   </div>
                   <p
                     className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-slate-400'

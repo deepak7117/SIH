@@ -20,6 +20,7 @@ import {
   generateLivePlaceApi,
   saveUserHistoryApi
 } from './services/api';
+import { slugifyPlaceName, updatePageSeo } from './utils/seo';
 
 export default function App() {
   // Theme state: dark by default, persists in localStorage
@@ -40,6 +41,24 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [activeView, setActiveView] = useState('home'); // 'home' | 'admin' | 'user'
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  const openPlace = (place, { pushUrl = true } = {}) => {
+    setSelectedPlace(place);
+    if (!place || !pushUrl || typeof window === 'undefined') return;
+    const slug = slugifyPlaceName(place.name);
+    if (!slug) return;
+    const targetPath = `/places/${slug}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ placeSlug: slug }, '', targetPath);
+    }
+  };
+
+  const closePlace = () => {
+    setSelectedPlace(null);
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/places/')) {
+      window.history.pushState({}, '', '/');
+    }
+  };
 
   // Helper to record genuinely searched destinations into MongoDB Atlas & user's local history
   const recordPlaceSearchHistory = async (place) => {
@@ -130,6 +149,40 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // Sync URL deep links (/places/:slug and ?q=...) with place selection and browser history
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const params = new URLSearchParams(window.location.search);
+      const qParam = params.get('q');
+      if (qParam) {
+        setSearchQuery(qParam);
+      }
+
+      const path = window.location.pathname;
+      if (path.startsWith('/places/')) {
+        const slug = decodeURIComponent(path.replace(/^\/places\//, '').replace(/\/+$/, ''));
+        const match = placesList.find(
+          (p) => p.isPublished !== false && slugifyPlaceName(p.name) === slug
+        );
+        if (match) {
+          setActiveView('home');
+          setSelectedPlace(match);
+        }
+      } else {
+        setSelectedPlace(null);
+      }
+    };
+
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, [placesList]);
+
+  // Keep page title, meta description, canonical URL, Open Graph, and JSON-LD in sync
+  useEffect(() => {
+    updatePageSeo({ place: selectedPlace, activeView });
+  }, [selectedPlace, activeView]);
+
   // Top Trending Destinations: directly driven by Admin checkbox marks (never collapsed/altered by navbar search)
   const trendingPlaces = placesList.filter((p) => p.isTopTrending !== false);
 
@@ -201,7 +254,7 @@ export default function App() {
         recordPlaceSearchHistory(res.place);
         // Open directly in modal viewer
         setActiveView('home');
-        setSelectedPlace(res.place);
+        openPlace(res.place);
       }
     } catch (err) {
       alert(`AI Generation Notice: ${err.message}`);
@@ -271,7 +324,7 @@ export default function App() {
         placesList={placesList}
         onSelectPlace={(place) => {
           recordPlaceSearchHistory(place);
-          setSelectedPlace(place);
+          openPlace(place);
         }}
         onLoginClick={() => {
           setUserRole('traveler');
@@ -313,30 +366,32 @@ export default function App() {
           onExploreDestinations={() => setActiveView('home')}
           onSelectPlace={(place) => {
             recordPlaceSearchHistory(place);
-            setSelectedPlace(place);
+            openPlace(place);
           }}
           onRecordSearch={recordPlaceSearchHistory}
         />
       ) : (
         <>
-          {/* 2. Hero Background Slideshow & Let Know Our India with bottom stats */}
-          <HeroSection
-            heroSlides={heroSlides}
-            currentSlide={currentSlide}
-            theme={theme}
-          />
+          <main>
+            {/* 2. Hero Background Slideshow & Let Know Our India with bottom stats */}
+            <HeroSection
+              heroSlides={heroSlides}
+              currentSlide={currentSlide}
+              theme={theme}
+            />
 
-          {/* 3. Top Trending Destinations Grid (Live MongoDB Data & Admin Selected) */}
-          <DestinationsGrid
-            places={trendingPlaces}
-            onSelectPlace={(place) => setSelectedPlace(place)}
-          />
+            {/* 3. Top Trending Destinations Grid (Live MongoDB Data & Admin Selected) */}
+            <DestinationsGrid
+              places={trendingPlaces}
+              onSelectPlace={(place) => openPlace(place)}
+            />
 
-          {/* 4. Features Section */}
-          <FeaturesSection features={features} theme={theme} />
+            {/* 4. Features Section */}
+            <FeaturesSection features={features} theme={theme} />
 
-          {/* 4.1 Platform Disclaimers */}
-          <DisclaimerSection theme={theme} />
+            {/* 4.1 Platform Disclaimers */}
+            <DisclaimerSection theme={theme} />
+          </main>
 
           {/* 6. Contact & Footer */}
           <Footer
@@ -356,7 +411,7 @@ export default function App() {
           opens over the Admin/User dashboards (e.g. right after a QR scan). */}
       <PlaceDetailModal
         place={selectedPlace}
-        onClose={() => setSelectedPlace(null)}
+        onClose={closePlace}
         isAdmin={!!currentAdmin}
         onSaveToSiteInfo={handleSaveAiPlaceToSiteInfo}
         isSavingSite={isSavingAiSite}

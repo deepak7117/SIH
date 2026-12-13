@@ -11,6 +11,7 @@ import authRoutes from './routes/authRoutes.js';
 import placeRoutes from './routes/placeRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import ttsRoutes from './routes/ttsRoutes.js';
+import seoRoutes from './routes/seoRoutes.js';
 
 // Load environment variables
 dotenv.config();
@@ -25,6 +26,8 @@ app.use(cors());
 app.use(express.json());
 
 // Routes
+app.use('/', seoRoutes);
+app.use('/api', seoRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/places', placeRoutes);
 app.use('/api/history', historyRoutes);
